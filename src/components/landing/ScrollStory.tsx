@@ -15,7 +15,6 @@ interface Manifest {
   mobile?: { width: number; height: number; crop: [number, number] };
 }
 
-const VEHICLES = new Set(["car", "truck", "bus", "motorcycle", "bicycle"]);
 const COLORS: Record<string, string> = {
   car: "#f2b544", truck: "#2dd4bf", bus: "#a3e635", motorcycle: "#f472b6", bicycle: "#4cc9f0", person: "#ffc857",
 };
@@ -24,7 +23,7 @@ const COLORS: Record<string, string> = {
 const CHAPTERS = [
   { from: 0, to: 0.2, hero: true },
   { from: 0.26, to: 0.46, kicker: "01 · Detect", title: "Spots every vehicle the moment it enters the frame.", text: "AI checks every frame and tells cars, trucks, buses and bikes apart." },
-  { from: 0.52, to: 0.72, kicker: "02 · Track & count", title: "Follows each one and counts it exactly once.", text: "Draw a line or a zone. Every crossing is logged with its direction and vehicle type." },
+  { from: 0.52, to: 0.72, kicker: "02 · Track & count", title: "Follows each one and counts it exactly once.", text: "Draw a line or a zone. Every crossing is logged with its direction, vehicle type and number plate." },
   { from: 0.78, to: 1.01, kicker: "03 · Decide", title: "Your whole site, on one live dashboard.", text: "Occupancy, peak hours and traffic trends, updating as it happens.", cta: true },
 ];
 
@@ -38,10 +37,8 @@ export function ScrollStory() {
   const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const hudCountRef = useRef<HTMLSpanElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
-  const hudRef = useRef<HTMLDivElement>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [missing, setMissing] = useState(false);
   const [loaded, setLoaded] = useState(0);
@@ -174,7 +171,6 @@ export function ScrollStory() {
       const dim = smooth(0, 1, 1 - rect.bottom / vh);
       if (dimRef.current) dimRef.current.style.opacity = String(dim);
       // The live-camera overlay belongs to the intro; fade it out with the boxes.
-      if (hudRef.current) hudRef.current.style.opacity = String(1 - dim);
       // Canvas resolution: never more pixels than the frames actually have
       // (a 1080p frame on a 2x screen gains nothing from a 4K canvas, it only
       // costs fill time on every scroll step).
@@ -240,7 +236,6 @@ export function ScrollStory() {
       const dets = manifest.detections[idx] ?? [];
       const alpha = smooth(0.17, 0.27, p) * (1 - dim);
       if (alpha > 0.01) for (const d of dets) drawBox(d, rx, ry, rw, rh, alpha, dpr);
-      if (hudCountRef.current) hudCountRef.current.textContent = String(dets.filter((d) => VEHICLES.has(d[5])).length);
     };
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule, { passive: true });
@@ -263,11 +258,6 @@ export function ScrollStory() {
       <canvas ref={canvasRef} className={s.canvas} />
       <div className={s.shade} />
       <div ref={dimRef} className={s.dim} />
-      <div ref={hudRef} className={s.hud}>
-        <span className={s.live}><i />LIVE</span>
-        <span className={s.hudPlace}>Camera 03 · Level −1</span>
-        <span className={s.hudCount}>Vehicles in view <b ref={hudCountRef}>0</b></span>
-      </div>
       {(!manifest || loaded < manifest.count) && (
         <div className={s.loading}>
           Loading frames {manifest ? Math.round((loaded / manifest.count) * 100) : 0}%

@@ -6,6 +6,7 @@ import { getDetector, removeProgressListener, type Detector, type LoadProgress, 
 import { CountingSession, LOW_CONF, type SessionConfig, type Track } from "@/lib/vision/tracker";
 import { CLASS_NAMES, type Backend, type Counts } from "@/lib/vision/types";
 import { getPlateReader, PlateVote, type PlateReader } from "@/lib/vision/plates";
+import { UNREAD } from "@/lib/tickets";
 import { closeTicket, openTicket, type Ticket } from "@/lib/tickets";
 
 const ANALYSE_WIDTH = 640; // frames are shrunk to this width before detection
@@ -14,8 +15,9 @@ const MAX_BUCKETS = 30; // 5 minutes of timeline
 const MAX_EVENTS = 40;
 /** A vehicle's plate is read only once it is at least this wide in the full frame (px). */
 const PLATE_MIN_VEHICLE_PX = 150;
-/** Frames between two plate reads of the same vehicle (slower once its vote has settled). */
-const PLATE_EVERY = 3;
+/** Frames between two plate reads of the same vehicle (slower once its vote has settled).
+ *  Every frame until then: a moving car is only on screen for a second or two. */
+const PLATE_EVERY = 1;
 const PLATE_EVERY_LOCKED = 8;
 /** A crossing waits at most this many frames for its plate before the ticket is made. */
 const PENDING_MAX_FRAMES = 40;
@@ -93,7 +95,9 @@ export function useCounterEngine(
   // ---- number plates + parking tickets ----
   const [plateStatus, setPlateStatus] = useState<PlateStatus>("off");
   const [plateProgress, setPlateProgress] = useState(0);
-  const [receipt, setReceipt] = useState<Ticket | null>(null);
+  // Receipts wait in line: two cars leaving close together must not hide the first slip.
+  const [receipts, setReceipts] = useState<Ticket[]>([]);
+  const dismissReceipt = useCallback(() => setReceipts((q) => q.slice(1)), []);
   const [entryTicket, setEntryTicket] = useState<Ticket | null>(null);
   const plateReaderRef = useRef<PlateReader | null>(null);
   const platesOnRef = useRef(platesOn);
@@ -104,9 +108,12 @@ export function useCounterEngine(
   /** Turn a waiting crossing into a ticket (IN) or a receipt (OUT), with the best plate read so far. */
   const finishCrossing = useCallback((p: PendingCrossing) => {
     const best = votesRef.current.get(p.trackId)?.best();
-    const plate = best?.text ?? "UNREAD";
+    const plate = best?.text ?? UNREAD;
     if (p.dir === "in") setEntryTicket(openTicket(plate, p.at, best?.image));
-    else setReceipt(closeTicket(plate, p.at, best?.image));
+    else {
+      const r = closeTicket(plate, p.at, best?.image);
+      setReceipts((q) => [...q, r]);
+    }
   }, []);
 
   /** Finish every waiting crossing now (video ended, stopped or switched) so none is lost. */
@@ -239,7 +246,7 @@ export function useCounterEngine(
           // tried less often. Up to 2 reads per frame.
           const priority = (t: Track) => {
             const v = votesRef.current.get(t.id);
-            const failing = v && !v.best() && v.attempts >= 6 ? 0.15 : 1;
+            const failing = v && !v.best() && v.attempts >= 12 ? 0.15 : 1;
             return (t.box[2] - t.box[0]) * (t.stationary() ? 0.25 : 1) * failing;
           };
           const candidates = tracks
@@ -366,6 +373,6 @@ export function useCounterEngine(
   return {
     status, progress, error, setError, backend, counts, stats, events, timeline, resultRef, start, stop, reset,
     plateStatus: (platesOn ? (plateStatus === "off" ? "loading" : plateStatus) : "off") as PlateStatus,
-    plateProgress, receipt, setReceipt, entryTicket,
+    plateProgress, receipt: receipts[0] ?? null, receiptsWaiting: Math.max(0, receipts.length - 1), dismissReceipt, entryTicket,
   };
 }

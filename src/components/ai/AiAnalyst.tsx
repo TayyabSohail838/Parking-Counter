@@ -23,10 +23,10 @@ export function AiAnalyst({ getData, suggestions, meta, reportName }: Props) {
     <>
       <div className={s.head}>
         <div>
-          <h2>Gemini analyst</h2>
+          <h2>AI analyst</h2>
           <span className={s.meta}>{meta}</span>
         </div>
-        <div className={s.tabs} role="tablist" aria-label="Gemini analyst">
+        <div className={s.tabs} role="tablist" aria-label="AI analyst">
           <button role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? s.on : ""} onClick={() => setTab("chat")}>Ask</button>
           <button role="tab" aria-selected={tab === "report"} className={tab === "report" ? s.on : ""} onClick={() => setTab("report")}>Report</button>
         </div>
@@ -34,7 +34,7 @@ export function AiAnalyst({ getData, suggestions, meta, reportName }: Props) {
       {/* Both stay mounted so switching tabs keeps the conversation and the report. */}
       <div hidden={tab !== "chat"}><Chat getData={getData} suggestions={suggestions} /></div>
       <div hidden={tab !== "report"}><Report getData={getData} reportName={reportName} /></div>
-      <p className={s.powered}>Sends only the counts, never video. Powered by Google Gemini.</p>
+      <p className={s.powered}>Sends only the counts, never video.</p>
     </>
   );
 }
@@ -101,7 +101,7 @@ function Chat({ getData, suggestions }: { getData: () => unknown; suggestions: s
           value={input}
           maxLength={2000}
           placeholder="Ask about the counts…"
-          aria-label="Question for Gemini"
+          aria-label="Question for the AI analyst"
           onChange={(e) => setInput(e.target.value)}
         />
         <button className="btn btn-primary btn-sm" disabled={busy || !input.trim()}>Ask</button>
@@ -171,7 +171,7 @@ function Report({ getData, reportName }: { getData: () => unknown; reportName: s
       <button className="btn btn-primary" style={{ width: "100%", marginTop: 10 }} disabled={busy} onClick={() => void generate()}>
         {busy ? "Writing report…" : report ? "Write a new report" : "Write report"}
       </button>
-      {busy && <p className={s.hint}>This can take up to a minute when Gemini is busy.</p>}
+      {busy && <p className={s.hint}>This can take up to a minute when the AI is busy.</p>}
       {error && <p className={s.error} role="alert">{error}</p>}
       {report && (
         <>

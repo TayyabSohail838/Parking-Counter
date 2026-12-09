@@ -40,7 +40,7 @@ export function AiSetup({ videoRef, hasSource, onApply }: Props) {
   return (
     <div className={s.setup}>
       <label className={s.field}>
-        Goal for Gemini (optional)
+        Goal for the AI (optional)
         <input
           value={goal}
           maxLength={300}
@@ -52,13 +52,13 @@ export function AiSetup({ videoRef, hasSource, onApply }: Props) {
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
           <path d="M12 2c.5 5.5 4.5 9.5 10 10-5.5.5-9.5 4.5-10 10-.5-5.5-4.5-9.5-10-10 5.5-.5 9.5-4.5 10-10z" fill="currentColor" />
         </svg>
-        {busy ? "Gemini is looking…" : "Auto-setup with Gemini"}
+        {busy ? "AI is looking…" : "Auto-setup with AI"}
       </button>
-      {!hasSource && <p className={s.hint}>Start a camera or video, then Gemini looks at the frame and sets up the line and zone.</p>}
+      {!hasSource && <p className={s.hint}>Start a camera or video, then the AI looks at the frame and sets up the line and zone.</p>}
       {error && <p className={s.error} role="alert">{error}</p>}
       {result && !error && (
         <div className={s.note}>
-          <b>Gemini sees:</b> {result.scene}
+          <b>AI sees:</b> {result.scene}
           <span>{result.reasoning}</span>
         </div>
       )}

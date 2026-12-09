@@ -40,7 +40,7 @@ export function GeminiPlateScan({ videoRef, hasSource, tickets, onReceipt }: Pro
       const res = await platesGemini(image);
       setPlates(res.plates);
       setFrame(video ? grabFrame(video, 240) : null);
-      if (!res.plates.length) setError("Gemini couldn't find a readable number plate. Wait until a car is close, then scan again.");
+      if (!res.plates.length) setError("Couldn't find a readable number plate. Wait until a car is close, then scan again.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -70,9 +70,9 @@ export function GeminiPlateScan({ videoRef, hasSource, tickets, onReceipt }: Pro
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden>
           <path d="M12 2c.5 5.5 4.5 9.5 10 10-5.5.5-9.5 4.5-10 10-.5-5.5-4.5-9.5-10-10 5.5-.5 9.5-4.5 10-10z" fill="currentColor" />
         </svg>
-        {busy ? "Gemini is reading the plate…" : "Scan plate with Gemini"}
+        {busy ? "Reading the plate…" : "Scan number plate with AI"}
       </button>
-      {!hasSource && <p className={s.hint}>Start a camera or video, then Gemini reads the number plate and opens the ticket or prints the receipt.</p>}
+      {!hasSource && <p className={s.hint}>Start a camera or video, then the AI reads the number plate and opens the ticket or prints the receipt.</p>}
       {error && <p className={s.error} role="alert">{error}</p>}
       {plates && plates.length > 0 && (
         <ul className={s.plateList}>

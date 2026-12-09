@@ -232,7 +232,7 @@ export function Dashboard() {
             </section>
 
             <div className={s.grid}>
-              <section className={`${s.card} ${s.span3}`} aria-label="Gemini analyst">
+              <section className={`${s.card} ${s.span3}`} aria-label="AI analyst">
                 <AiAnalyst
                   getData={getHistoryData}
                   meta={`Answers from your saved counts · ${rangeLabel}`}

@@ -13,6 +13,7 @@
   "dependencies": {
     "@google/genai": "^3.8.0",
     "@techstark/opencv-js": "^5.0.0-release.1",
+    "jspdf": "^4.2.1",
     "next": "16.4.6",
     "onnxruntime-web": "^1.31.1",
     "react": "19.3.0",

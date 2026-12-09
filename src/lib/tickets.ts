@@ -36,6 +36,8 @@ export interface Ticket {
   manual?: boolean;
   /** exit with no matching entry: fee could not be calculated */
   noEntry?: boolean;
+  /** exit whose plate could not be read: no ticket was closed, check the car out by hand */
+  unreadExit?: boolean;
 }
 
 interface Store {
@@ -135,20 +137,28 @@ export function feeFor(entry: number, exit: number, p: Pricing) {
 }
 
 export const normalisePlate = (p: string) => p.toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const UNREAD = "UNREAD";
+
+/** For matching only: letters the OCR mixes up with digits count as the same (O/0, I/1). */
+const plateKey = (p: string) => p.replace(/O/g, "0").replace(/I/g, "1");
 
 /** The open ticket for this plate: exact match first, else one character off (a misread). */
 export function findOpen(plate: string, tickets = load().tickets) {
   const p = normalisePlate(plate);
-  const open = tickets.filter((t) => !t.exit);
+  // An unread plate matches nothing: it must never close another car's ticket.
+  if (!p || p === UNREAD) return undefined;
+  const k = plateKey(p);
+  const open = tickets.filter((t) => !t.exit && t.plate !== UNREAD);
   return open.find((t) => t.plate === p)
-    ?? open.filter((t) => p.length >= 5 && plateDistance(t.plate, p) <= 1).sort((a, b) => b.entry - a.entry)[0];
+    ?? open.find((t) => plateKey(t.plate) === k)
+    ?? open.filter((t) => p.length >= 5 && plateDistance(plateKey(t.plate), k) <= 1).sort((a, b) => b.entry - a.entry)[0];
 }
 
 /** A car came in. Returns the new ticket, or the existing one if this plate is already inside. */
 export function openTicket(plate: string, at = Date.now(), image?: string, manual = false): Ticket {
   const s = load();
-  const p = normalisePlate(plate) || "UNREAD";
-  if (p !== "UNREAD") {
+  const p = normalisePlate(plate) || UNREAD;
+  if (p !== UNREAD) {
     const existing = findOpen(p, s.tickets);
     if (existing) return existing;
   }
@@ -166,7 +176,11 @@ export function closeTicket(plate: string, at = Date.now(), image?: string): Tic
     save({ ...s, tickets: s.tickets.map((t) => (t.id === open.id ? closed : t)) });
     return closed;
   }
-  const t: Ticket = { id: `${at.toString(36)}-${s.next}`, number: s.next, plate: normalisePlate(plate) || "UNREAD", entry: at, exit: at, fee: 0, image, noEntry: true };
+  const p = normalisePlate(plate) || UNREAD;
+  const t: Ticket = {
+    id: `${at.toString(36)}-${s.next}`, number: s.next, plate: p, entry: at, exit: at, fee: 0, image,
+    ...(p === UNREAD ? { unreadExit: true } : { noEntry: true }),
+  };
   save({ ...s, next: s.next + 1, tickets: [...s.tickets, t] });
   return t;
 }

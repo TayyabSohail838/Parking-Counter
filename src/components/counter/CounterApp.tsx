@@ -499,7 +499,8 @@ export function CounterApp() {
           ticket={receipt}
           pricing={pricing}
           autoPrint={!shownReceipt && pricing.autoPrint}
-          onClose={() => { setShownReceipt(null); engine.setReceipt(null); }}
+          waiting={shownReceipt ? 0 : engine.receiptsWaiting}
+          onClose={() => { if (shownReceipt) setShownReceipt(null); else engine.dismissReceipt(); }}
         />
       )}
     </div>

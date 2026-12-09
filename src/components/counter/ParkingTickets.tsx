@@ -141,7 +141,7 @@ export function ParkingTickets({ platesOn, onToggle, plateStatus, plateProgress,
               <li key={t.id}>
                 <span className={s.mono}>{String(t.number).padStart(6, "0")}</span>
                 <b>{t.plate}</b>
-                <span>{t.noEntry ? "no entry" : fmtStay((t.exit ?? 0) - t.entry)}</span>
+                <span>{t.unreadExit ? "plate unread" : t.noEntry ? "no entry" : fmtStay((t.exit ?? 0) - t.entry)}</span>
                 <span className={s.fee}>{money(t.fee ?? 0, pricing)}</span>
                 <button className={s.linkBtn} onClick={() => onReceipt(t)}>Print</button>
                 <button className={s.linkBtn} onClick={() => window.confirm(`Delete receipt ${t.number}?`) && deleteTicket(t.id)} aria-label={`Delete receipt ${t.number}`}>×</button>

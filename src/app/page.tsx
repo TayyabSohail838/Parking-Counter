@@ -22,6 +22,8 @@ const ICONS = {
   zone: <path d="M4 7l7-3 9 4-2 11-12 1z" />,
   types: <path d="M3 14l2-5h14l2 5v4H3zM7 18v2M17 18v2M3 14h18" />,
   shield: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4" />,
+  plate: <path d="M3 7h18v10H3z M6.5 10.5v3M9.5 10.5h2.5v3H9.5M15 10.5h2.5M15 13.5h2.5M15 10.5v3" />,
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6M9 12h6M9 16h3" />,
 };
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -54,12 +56,22 @@ const FEATURES = [
     title: "Private by design",
     text: "Detection runs on your own device. Video never leaves the browser, so there is nothing to upload and nothing stored.",
   },
+  {
+    icon: "plate" as const,
+    title: "Reads number plates",
+    text: "Each vehicle’s number plate is read as it reaches the gate, so every entry and exit is matched to the right car.",
+  },
+  {
+    icon: "receipt" as const,
+    title: "Tickets and receipts",
+    text: "A car coming IN opens a parking ticket. Going OUT works out the stay and the fee, and prints a receipt.",
+  },
 ];
 
 const STEPS = [
   { n: "01", title: "Point a camera", text: "Use your webcam or phone camera, or open a recorded traffic video." },
   { n: "02", title: "Draw a line or zone", text: "Two clicks for a counting line, a few more for a zone. No setup files, no training." },
-  { n: "03", title: "Watch the numbers move", text: "Boxes, trails and counts update live, broken down by vehicle type and direction." },
+  { n: "03", title: "Watch the numbers move", text: "Boxes, trails and counts update live by vehicle type and direction, and each number plate is read for its ticket." },
 ];
 
 const PIPELINE = [
@@ -73,7 +85,7 @@ const PIPELINE = [
 
 const USE_CASES = [
   { title: "Traffic studies", text: "Replace clipboards and tally counters with a laptop on a tripod." },
-  { title: "Parking lots", text: "Know how many spaces are taken and how busy each entrance is." },
+  { title: "Parking lots", text: "Read each number plate at the gate, know how many spaces are taken and print the receipt on exit." },
   { title: "Drive-throughs", text: "Measure queue length and arrivals per hour, automatically." },
   { title: "Events & venues", text: "Count arrivals at gates and see peak times as they happen." },
 ];
@@ -119,7 +131,7 @@ export default function Home() {
             </h1>
             <p className={s.lead}>
               Parking Counter turns any camera into a traffic analytics dashboard. It detects,
-              tracks and counts cars, trucks, buses and bikes, privately on your own device.
+              tracks and counts cars, trucks, buses and bikes, reads their number plates and prints parking receipts.
             </p>
             <div className={s.ctaRow}>
               <Link href="/app" className="btn btn-primary btn-lg">Launch live counter</Link>
@@ -242,7 +254,7 @@ export default function Home() {
         <div className={`${s.container} ${s.footerInner}`}>
           <div className={s.footerBrand}>
             <p className={s.footerHeadline}>Count every car.<br />Know every space.</p>
-            <p className={s.footerNote}>Vehicles counted live by AI, right in your browser. Video is processed on your device and never uploaded.</p>
+            <p className={s.footerNote}>Vehicles counted live by AI, number plates read and parking receipts printed, right in your browser. Video is processed on your device and never uploaded.</p>
           </div>
           <nav className={s.footerLinks} aria-label="Footer">
             <ul>

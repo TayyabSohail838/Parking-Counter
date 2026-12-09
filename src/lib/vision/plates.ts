@@ -33,6 +33,8 @@ const PAD = "_";
 export const PLATE_DET_MIN = 0.5;
 /** A read counts toward the vote only above this mean character confidence. */
 export const PLATE_READ_MIN = 0.8;
+/** Weaker reads (motion blur, distance) are kept for a character-by-character consensus. */
+export const PLATE_WEAK_MIN = 0.5;
 
 export interface PlateRead {
   text: string;
@@ -189,13 +191,23 @@ export function getPlateReader(onProgress?: (f: number) => void): Promise<PlateR
  * Votes on a vehicle's plate across frames: each confident read adds its
  * confidence to that text. The plate is "locked" once one text has 3 reads
  * that agree, so one blurry frame can't decide it.
+ *
+ * A moving car is often on screen for only a second or two, and its plate is
+ * blurred, so it may never get 2 confident reads that agree. Then the weaker
+ * reads are combined character by character: each frame gets a different
+ * character wrong, and together they usually spell the plate.
  */
 export class PlateVote {
   private votes = new Map<string, { score: number; count: number; image: string }>();
+  private reads: { text: string; conf: number; image: string }[] = [];
   attempts = 0;
   lastTry = -99;
 
   add(r: PlateRead) {
+    if (r.conf >= PLATE_WEAK_MIN) {
+      this.reads.push({ text: r.text, conf: r.conf, image: r.image });
+      if (this.reads.length > 40) this.reads.shift();
+    }
     if (r.conf < PLATE_READ_MIN) return;
     const v = this.votes.get(r.text) ?? { score: 0, count: 0, image: r.image };
     v.score += r.conf;
@@ -208,7 +220,31 @@ export class PlateVote {
   best(): { text: string; score: number; count: number; image: string } | null {
     let out: { text: string; score: number; count: number; image: string } | null = null;
     for (const [text, v] of this.votes) if (!out || v.score > out.score) out = { text, ...v };
-    return out;
+    if (out && out.count >= 2) return out;
+    return this.consensus() ?? out;
+  }
+
+  /** Character-by-character vote over all reads of the most common length. */
+  private consensus(): { text: string; score: number; count: number; image: string } | null {
+    if (!this.reads.length) return null;
+    const byLen = new Map<number, number>();
+    for (const r of this.reads) byLen.set(r.text.length, (byLen.get(r.text.length) ?? 0) + r.conf);
+    const len = [...byLen].sort((a, b) => b[1] - a[1])[0][0];
+    const same = this.reads.filter((r) => r.text.length === len);
+    // Needs a few reads, and they must mostly agree on every character:
+    // better "UNREAD" (staff types it) than a confident-looking wrong plate.
+    if (same.length < 3) return null;
+    const total = same.reduce((s, r) => s + r.conf, 0);
+    let text = "";
+    for (let i = 0; i < len; i++) {
+      const w = new Map<string, number>();
+      for (const r of same) w.set(r.text[i], (w.get(r.text[i]) ?? 0) + r.conf);
+      const [ch, weight] = [...w].sort((a, b) => b[1] - a[1])[0];
+      if (weight / total < 0.5) return null;
+      text += ch;
+    }
+    const top = same.reduce((a, b) => (b.conf > a.conf ? b : a));
+    return { text, score: total, count: 0, image: top.image };
   }
 
   get locked() {
