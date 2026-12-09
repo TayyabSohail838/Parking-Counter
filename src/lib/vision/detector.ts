@@ -19,7 +19,7 @@ export interface LoadProgress {
   fraction?: number;
 }
 
-async function fetchWithProgress(url: string, onProgress: (f: number) => void) {
+export async function fetchWithProgress(url: string, onProgress: (f: number) => void) {
   const res = await fetch(url);
   if (!res.ok || !res.body) throw new Error(`Could not download the model (${res.status})`);
   const total = Number(res.headers.get("content-length")) || 0;

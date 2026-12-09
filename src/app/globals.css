@@ -147,3 +147,39 @@ img, svg {
   font-size: 15px;
   border-radius: 8px;
 }
+
+/* ---------- Parking receipt (80 mm thermal layout) ---------- */
+.receipt-paper {
+  width: 80mm;
+  max-width: calc(100vw - 32px);
+  padding: 6mm 5mm 7mm;
+  background: #fff;
+  color: #111;
+  font: 12px/1.45 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  border-radius: 2px;
+}
+.receipt-paper .rc-center { text-align: center; }
+.receipt-paper .rc-title { font-size: 16px; font-weight: 700; letter-spacing: 0.04em; }
+.receipt-paper .rc-sub { font-size: 11px; letter-spacing: 0.18em; margin-top: 2px; }
+.receipt-paper .rc-rule { border-top: 1px solid #111; margin: 7px 0; }
+.receipt-paper .rc-dashed { border-top-style: dashed; }
+.receipt-paper .rc-row { display: flex; justify-content: space-between; gap: 10px; }
+.receipt-paper .rc-row b { font-weight: 700; text-align: right; }
+.receipt-paper .rc-label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; }
+.receipt-paper .rc-plate { font-size: 24px; font-weight: 800; letter-spacing: 0.12em; margin: 2px 0; }
+.receipt-paper .rc-total { font-size: 17px; }
+.receipt-paper .rc-note { margin-top: 6px; font-size: 11px; }
+.receipt-paper .rc-foot { font-weight: 700; margin-top: 2px; }
+.receipt-paper .rc-small { font-size: 9.5px; color: #444; margin-top: 4px; }
+
+/* Print only the receipt slip, sized for an 80 mm receipt printer
+   (on A4 printers it prints as a slip at the top of the page). */
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .receipt-print, .receipt-print * { visibility: visible !important; }
+  .receipt-print { position: absolute; left: 0; top: 0; }
+  .receipt-paper { box-shadow: none; width: 80mm; max-width: none; border-radius: 0; }
+}

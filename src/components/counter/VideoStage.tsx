@@ -169,7 +169,8 @@ export function VideoStage({ videoRef, hasSource, resultRef, zoneCount, line, zo
           ctx.strokeStyle = flash ? "#ffffff" : color;
           ctx.lineWidth = flash ? lw * 2.4 : lw;
           ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
-          label(`#${t.id} ${name} ${Math.round(t.conf * 100)}%${result.inZone.has(t.id) ? " · zone" : ""}`,
+          const plate = result.plates?.get(t.id);
+          label(`#${t.id} ${name} ${Math.round(t.conf * 100)}%${plate ? ` · ${plate}` : ""}${result.inZone.has(t.id) ? " · zone" : ""}`,
             x1, y1 - 3, color, W);
           // counting point, moved along with the box
           const ax = (x1 + x2) / 2;

@@ -6,9 +6,17 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import { preload } from "react-dom";
 import type { SessionConfig } from "@/lib/vision/tracker";
 import type { ModelSize } from "@/lib/vision/detector";
+import type { Ticket } from "@/lib/tickets";
+import { ParkingTickets, useTickets } from "./ParkingTickets";
+import { Receipt } from "./Receipt";
 import type { Anchor, CameraView, ClassGroup, NormPoint } from "@/lib/vision/types";
 import { EventLog, KpiRow, Timeline, VehicleMix } from "./Dashboard";
 import { useCounterEngine } from "./useCounterEngine";
+import { AiAnalyst } from "@/components/ai/AiAnalyst";
+import { AiSetup } from "@/components/ai/AiSetup";
+import type { SetupSuggestion } from "@/components/ai/api";
+import { flushHistory, loadHistory } from "@/lib/history";
+import { summarizeLive } from "@/lib/aiSummary";
 import { VideoStage, type DrawMode } from "./VideoStage";
 import s from "./counter.module.css";
 
@@ -56,7 +64,12 @@ export function CounterApp() {
   const [view, setView] = useState<CameraView>("street");
   const config: SessionConfig = useMemo(() => ({ classes, anchor, line, zone, view }), [classes, anchor, line, zone, view]);
   const [model, setModel] = useState<ModelSize>("fast");
-  const engine = useCounterEngine(videoRef, config, model);
+  const [platesOn, setPlatesOn] = useState(false);
+  const engine = useCounterEngine(videoRef, config, model, platesOn);
+  const { pricing } = useTickets();
+  // receipt opened by hand (check out / reprint); the engine's own appears when a car exits
+  const [shownReceipt, setShownReceipt] = useState<Ticket | null>(null);
+  const receipt = shownReceipt ?? engine.receipt;
   const { start, stop, setError } = engine;
 
   // ---------- video sources ----------
@@ -225,6 +238,32 @@ export function CounterApp() {
 
   // ---------- status ----------
   const { status, progress, backend, stats, counts } = engine;
+
+  // ---------- Gemini ----------
+  const applySuggestion = useCallback((g: SetupSuggestion) => {
+    setMode(null);
+    setDraft([]);
+    setClasses(g.classes);
+    setAnchor(g.anchor);
+    setView(g.view);
+    setLine(g.line);
+    setZone(g.zone);
+  }, []);
+
+  const { timeline } = engine;
+  const getLiveData = useCallback(() => {
+    // every crossing of the current session, from the saved history
+    flushHistory();
+    const h = loadHistory();
+    const current = h.sessions.at(-1)?.id;
+    return summarizeLive({
+      counts,
+      timeline,
+      sessionEvents: current ? h.events.filter((e) => e.session === current) : [],
+      config: { classes, anchor, view, hasLine: !!line, hasZone: !!zone },
+      running: status === "running" && hasSource,
+    });
+  }, [counts, timeline, classes, anchor, view, line, zone, status, hasSource]);
   const statusLabel =
     status === "running" ? `Live · ${stats.fps || "–"} FPS`
     : status === "ready" ? "Ready"
@@ -417,12 +456,45 @@ export function CounterApp() {
             </div>
             <button className="btn" style={{ width: "100%", marginTop: 8 }} onClick={engine.reset}>Reset counts</button>
             <p className={s.note}>Changing what to count, the line or the zone restarts the counts.</p>
+            <AiSetup videoRef={videoRef} hasSource={hasSource} onApply={applySuggestion} />
           </div>
 
+          <div className={s.card}>
+            <AiAnalyst
+              getData={getLiveData}
+              meta="Ask about the session on screen"
+              reportName="parking-counter-session"
+              suggestions={[
+                "How many vehicles came in and went out?",
+                "Which vehicle type is most common?",
+                "Any advice based on this traffic?",
+              ]}
+            />
+          </div>
+
+          <ParkingTickets
+            platesOn={platesOn}
+            onToggle={setPlatesOn}
+            plateStatus={engine.plateStatus}
+            plateProgress={engine.plateProgress}
+            hasLine={!!line}
+            entryTicket={engine.entryTicket}
+            onReceipt={setShownReceipt}
+            videoRef={videoRef}
+            hasSource={hasSource}
+          />
           <VehicleMix counts={counts} />
           <EventLog events={engine.events} />
         </aside>
       </main>
+      {receipt && (
+        <Receipt
+          ticket={receipt}
+          pricing={pricing}
+          autoPrint={!shownReceipt && pricing.autoPrint}
+          onClose={() => { setShownReceipt(null); engine.setReceipt(null); }}
+        />
+      )}
     </div>
   );
 }

@@ -12,6 +12,20 @@ A landing page and a live counter app. Point any camera at a road, draw a line o
 | Computer vision | **OpenCV.js** for image prep (`cvtColor`, `resize`, `copyMakeBorder` letterbox, `blobFromImage`) and the zone test (`pointPolygonTest`) |
 | Object detection | **YOLO11n** (ONNX) on **ONNX Runtime Web**: **WebGPU** on the GPU, with a WebAssembly fallback on the CPU |
 | Tracking & counting | TypeScript IoU + distance tracker, line crossing (IN/OUT) and zone occupancy |
+| AI analyst | **Google Gemini API** (`@google/genai`) in Next.js route handlers: vision auto-setup, chat and reports |
+
+## Gemini AI features
+
+YOLO11 does the fast per-frame detection in the browser. **Google Gemini** adds understanding on top, and is only called when you press a button or ask a question, so live counting stays fast.
+
+| Feature | Where | What it does |
+|---|---|---|
+| **Auto-setup with Gemini** | Live counter → Counting | Sends one frame to Gemini's vision model. It describes the scene and picks what to count, the camera view (street / overhead) and the count point. It also draws the counting line, with IN facing the way vehicles enter, and the zone. You can give it a goal, e.g. *"count cars entering the car park"*. |
+| **Gemini analyst: Ask** | Live counter and Dashboard | Ask in plain language: *"When are the peak hours?"*, *"Is the car park filling up?"*, *"What should I change at rush hour?"*. Answers come from your real counts (live session or the dashboard's range) with personalized advice. |
+| **Gemini analyst: Report** | Live counter and Dashboard | One click writes a manager-ready report: key numbers, busiest periods, insights and recommendations. Download as Markdown or copy it. |
+| **Scan plate with Gemini** | Live counter → Parking tickets | Gemini reads every number plate in the current frame (and names the car). One click opens a parking ticket, or, if that car is already inside, checks it out, calculates the fee and shows the printable receipt. Works alongside the on-device plate reader and catches plates it misses. |
+
+Privacy: the analyst sends only aggregate counts, never video. Auto-setup and the plate scan send only the one frame you ask Gemini to look at. The API key stays on the server (`src/lib/gemini.ts`, `src/app/api/ai/*`).
 
 ## How it works
 
@@ -52,6 +66,27 @@ Measured in Microsoft Edge on a laptop with Intel integrated graphics: the detec
 The YOLO11 model learned what cars look like from the side and at an angle. **Seen from directly above (drone, ceiling or high-pole cameras), it labels cars as "cell phone"**: measured at 76–92% confidence on a top-down parking clip, where "car" scored about 0.
 
 Set **Camera view → Overhead** for these cameras. The counter then reads those look-alikes ("cell phone", "suitcase") as cars and merges overlapping duplicates. On the Intel sample [car-detection.mp4](https://github.com/intel-iot-devkit/sample-videos) it counts all 4 cars in the correct directions; in street mode it finds 0. Keep **Street level** for normal cameras, so real phones are never counted.
+
+### Number plates and parking tickets
+
+Switch on **Read number plates** in the *Parking tickets* panel and draw a line across the gate. **IN** is entry and **OUT** is exit.
+
+1. **Read the plate:** when a vehicle is at least 150 px wide, the app crops it from the full-resolution frame. A plate detector (YOLOv9-tiny, 384 px, duplicate removal built in) finds the plate. OpenCV.js crops it and resizes it to 128×64, and a plate-reading model reads up to 10 characters (0–9, A–Z).
+2. **Vote on it:** each vehicle is read every few frames, and only reads with at least 80% confidence count. Moving vehicles are read before parked ones. The plate settles once 3 reads agree, and later, closer reads can still overturn an early misread.
+3. **Open the ticket:** crossing toward **IN** opens a ticket with the plate, entry time and a small photo of the plate. If the plate isn't settled yet, the ticket waits briefly for it, and is never lost when the video stops or changes.
+4. **Close it and print:** crossing toward **OUT** finds the open ticket for that plate, allowing one misread character. It works out the fee and opens an **80 mm receipt**: **Print** sends only the slip to any printer, receipt printers included.
+5. **Pricing:** price per started hour after a number of free minutes, never below a minimum fee. All of it is editable, along with the car park name, currency and auto-print.
+6. **Staff controls:** fix a misread plate by clicking it, **Check out** a car by hand, add a car by plate, and reprint or delete receipts.
+
+Both plate models run on the CPU (WebAssembly), so they don't slow down the vehicle detector on the GPU. They download only when plate reading is switched on (12 MB in total).
+
+Tickets are saved in this browser, like the counting history, so this setup is for **one computer at one gate**. Separate entry and exit gates would need a shared database.
+
+**Tested on the garage clip:**
+- **Mercedes:** read as CB9551MX in 3 of 3 runs, matched at the exit, receipt printed.
+- **Audi:** read as E8899MT exactly in 1 of 3 runs, and one character off (E8099MT) in 2. That still matches at the exit, and the plate photo shows staff the true plate.
+
+**Accuracy depends most on the camera.** Plates need to be sharp and roughly 100+ px wide, so use a camera close to the gate, not a wide overview. The reading model was trained on plates from 60+ countries in Latin letters and digits. Pakistan isn't on its list, so test it on local plates.
 
 ### Detection model: Fast or Accurate
 
@@ -136,12 +171,21 @@ npm run dev
 
 Open http://localhost:3000. Camera access works on `localhost` and on any `https://` site.
 
+For the Gemini features, get a free key at https://aistudio.google.com/apikey and put it in a file named `.env.local` in this folder:
+
+```
+GEMINI_API_KEY=your_key_here
+```
+
+`.env.local` is ignored by git. Optional: `GEMINI_MODEL` (default `gemini-3.8-flash`) and `GEMINI_FALLBACK_MODEL` (default `gemini-3.6-flash`, used if the main model is overloaded).
+
 ## Deploy to Vercel
 
 **Option A: GitHub (recommended)**
 1. Push this folder to a GitHub repository.
 2. On vercel.com, click **Add New → Project** and import the repository. The framework is detected as **Next.js**, so no settings need changing.
-3. Click **Deploy**. Your site will be live at `https://<project>.vercel.app`.
+3. In **Settings → Environment Variables**, add `GEMINI_API_KEY` with your key (Production, Preview and Development).
+4. Click **Deploy**. Your site will be live at `https://<project>.vercel.app`. If you add the key after deploying, redeploy once so it takes effect.
 
 **Option B: Vercel CLI**
 ```bash
@@ -162,4 +206,8 @@ vercel --prod   # production
 ## Credits
 
 Scroll-story footage: [Parking lot](https://www.pexels.com/video/parking-lot-18320892/) by Oleh Budurov on Pexels (free to use under the Pexels license), last 10 seconds.
+
+Number-plate models, both under the MIT licence:
+- `public/models/plate-detector.onnx` is `yolo-v9-t-384-license-plates-end2end` from [open-image-models](https://github.com/ankandrew/open-image-models).
+- `public/models/plate-ocr.onnx` is `cct_s_v2_global` from [fast-plate-ocr](https://github.com/ankandrew/fast-plate-ocr).
 

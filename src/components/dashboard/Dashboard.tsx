@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { preload } from "react-dom";
 import { LogoMark } from "@/components/brand/LogoMark";
 import {
@@ -9,6 +9,8 @@ import {
   type CountEvent, type History,
 } from "@/lib/history";
 import { IN_COLOR, OUT_COLOR, StackedBars, type InOutBucket } from "./StackedBars";
+import { AiAnalyst } from "@/components/ai/AiAnalyst";
+import { summarizeHistory } from "@/lib/aiSummary";
 import s from "./dashboard.module.css";
 
 type Range = "today" | "7d" | "all";
@@ -139,6 +141,10 @@ export function Dashboard() {
   }, [history, from]);
   const recent = events.slice(-10).reverse();
   const rangeLabel = RANGES.find((r) => r[0] === range)![1].toLowerCase();
+  const getHistoryData = useCallback(
+    () => summarizeHistory(history, events, rangeLabel, isSample),
+    [history, events, rangeLabel, isSample],
+  );
 
   return (
     <div className={s.page}>
@@ -226,6 +232,19 @@ export function Dashboard() {
             </section>
 
             <div className={s.grid}>
+              <section className={`${s.card} ${s.span3}`} aria-label="Gemini analyst">
+                <AiAnalyst
+                  getData={getHistoryData}
+                  meta={`Answers from your saved counts · ${rangeLabel}`}
+                  reportName="parking-counter-report"
+                  suggestions={[
+                    "When are the peak hours, and how busy do they get?",
+                    "Compare arrivals and departures. Is the car park filling up?",
+                    "What should I change to handle the busiest times better?",
+                  ]}
+                />
+              </section>
+
               <section className={`${s.card} ${s.span2}`}>
                 <div className={s.cardHead}>
                   <h2>Crossings by hour</h2>
