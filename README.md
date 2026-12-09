@@ -1,8 +1,62 @@
-# Parking Counter: live vehicle counting in the browser
+# Parking Counter: no more missing receipts, no more overcharging
 
-A landing page and a live counter app. Point any camera at a road, draw a line or a zone, and Parking Counter counts cars, trucks, buses, motorcycles, bicycles and people in real time.
+**Live demo:** https://parkingcounter.vercel.app · **Built for:** Hack Days in Faisalabad X Himmatkaar (MLH) · **Prize track:** Best Use of the Google Gemini API
 
-**Everything runs on the visitor's device.** Video never leaves the browser, there is no backend, and the site deploys to Vercel as static pages.
+## The problem
+
+At most parking lots in Pakistan (offices, markets, hospitals, plazas) the system runs on paper slips and trust:
+
+- Attendants often don't give a receipt, so there is no record of the car.
+- Drivers get overcharged, and without a slip they can't prove what they should have paid.
+- Owners lose revenue: cash collected without a receipt never reaches the books.
+- Running one lot takes 3 to 4 people to count cars, write slips and collect money.
+
+## Our solution
+
+Parking Counter turns any camera (a phone or a laptop webcam) into an automatic parking desk:
+
+1. **Entry:** every vehicle is detected, its number plate is read and a ticket opens automatically.
+2. **Exit:** the same plate closes the ticket, and a receipt shows the exact time parked and the correct charge. You can print it (80 mm receipt printers work) or **save it as a PDF**.
+3. **Owner:** a live dashboard shows every entry and exit, totals by vehicle type and history, with CSV export. A Gemini analyst answers questions such as *"How many cars parked today?"*
+
+- **No excuses:** every car has a digital record.
+- **No overcharging:** the fee comes from the actual time parked, not from the attendant.
+- **No lost revenue:** the owner sees exactly how many cars came and what should have been collected.
+- **Lower staff costs:** one guard with a phone can do the counting and slip work.
+
+## Try it in 1 minute
+
+1. Open https://parkingcounter.vercel.app/app (Chrome or Edge).
+2. Click **Start camera**, or open a **Video file** or paste a **Video link**.
+3. Click **Draw line** and click two points across the gate.
+4. Turn on **Read number plates**. Cars crossing toward IN get a ticket, and cars crossing toward OUT get a receipt.
+5. Try **Auto-setup with AI**, **Ask** and **Report** (Gemini).
+
+## Why Gemini is at the core
+
+Fast, repetitive work (detecting and tracking vehicles every frame) runs on the device. Work that needs understanding goes to **Gemini**, which returns structured JSON (response schemas), so its answers drive the app directly:
+
+| Feature | What Gemini does |
+|---|---|
+| **Scan plate with Gemini** | Reads every plate in the frame and returns plate text, vehicle type and confidence. It handles hard plates (non-standard fonts, stickers, blur) that the on-device reader misses. A new plate opens a ticket; a plate that is already inside is checked out with a receipt. |
+| **Auto-setup with AI** | Looks at one camera frame and places the counting line (IN facing the entry) and zone, and picks the camera view and what to count. A new camera is set up in one click. |
+| **AI analyst: Ask and Report** | Answers questions in plain English from the live or dashboard data, and writes a one-click manager report. |
+
+Reliability: the server tries a chain of Gemini models with timeouts and cooldowns, so one busy or out-of-quota model doesn't stop the AI features. The API key is a server-only environment variable on Vercel: it never reaches the browser and is not in the code.
+
+## Quality checks (SQA)
+
+Tested on the live site with Playwright using real public data:
+
+- **Counting:** Intel's public car-park video, 4 cars. The app counted 2 in and 2 out, which is exact. A zone test counted 2 of 2 cars and ignored the people.
+- **Plates, tickets and receipts:** 26 real car photos with known plates from the OpenALPR benchmark, driven through the gate. 17 of 20 plates were read exactly and all 20 within one character. All 12 exits got the right receipt, and cars that never entered were flagged "no entry".
+- **Moving cars (3× speed with motion blur):** 8 of 10 plates were usable, and all 10 cars were counted.
+- **Security:** the video-link proxy blocks localhost, private IPs, cloud-metadata addresses, `file://` and non-video pages.
+- **Mobile and accessibility:** no sideways scrolling at 390 px, and every button and image has a label.
+
+## Privacy
+
+Video never leaves the device: detection, tracking and on-device plate reading all run in the browser. Only when you press a Gemini button is a single still frame (or just the counts, for the analyst) sent to Gemini.
 
 ## Tech stack
 
