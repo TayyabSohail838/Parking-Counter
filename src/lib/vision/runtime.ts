@@ -54,3 +54,15 @@ export function loadOrt(): Promise<typeof Ort> {
   ortPromise.catch(() => (ortPromise = null));
   return ortPromise;
 }
+
+/**
+ * Runs ONNX session setup one job at a time. Creating the vehicle detector and the
+ * plate models at the same moment (plates switched on while the page is still
+ * loading) makes ONNX Runtime hang the tab, so every create goes through here.
+ */
+let ortQueue: Promise<unknown> = Promise.resolve();
+export function withOrtQueue<T>(job: () => Promise<T>): Promise<T> {
+  const run = ortQueue.then(job, job);
+  ortQueue = run.catch(() => {});
+  return run;
+}

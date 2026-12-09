@@ -96,6 +96,10 @@
   width: min(560px, calc(100vw - 48px));
   will-change: opacity, transform;
 }
+/* the 01 / 02 / 03 chapters sit higher than the opening hero */
+.chapter {
+  top: 32%;
+}
 .heroChapter h1 {
   font-size: clamp(40px, 6vw, 76px);
   font-weight: 800;

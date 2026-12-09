@@ -17,7 +17,7 @@
  */
 import type * as Ort from "onnxruntime-web";
 import { fetchWithProgress } from "./detector";
-import { loadOpenCV, loadOrt, type CV } from "./runtime";
+import { loadOpenCV, loadOrt, withOrtQueue, type CV } from "./runtime";
 import type { Box } from "./types";
 
 const DET_URL = "/models/plate-detector.onnx";
@@ -63,10 +63,11 @@ export class PlateReader {
       fetchWithProgress(OCR_URL, (f) => { b = f; report(); }),
     ]);
     const opts = { executionProviders: ["wasm"] };
-    const [det, ocr] = await Promise.all([
-      ort.InferenceSession.create(detBuf, opts),
-      ort.InferenceSession.create(ocrBuf, opts),
-    ]);
+    // Queued with the vehicle detector's setup: parallel session creates hang the tab.
+    const [det, ocr] = await withOrtQueue(async () => [
+      await ort.InferenceSession.create(detBuf, opts),
+      await ort.InferenceSession.create(ocrBuf, opts),
+    ] as const);
     return new PlateReader(cv, ort, det, ocr);
   }
 

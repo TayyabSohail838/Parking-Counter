@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { FooterWordmark } from "@/components/landing/FooterWordmark";
 import { ScrollStory } from "@/components/landing/ScrollStory";
 import { ShowroomBackdrop } from "@/components/landing/ShowroomBackdrop";
 import { TabletDashboard } from "@/components/landing/TabletDashboard";
@@ -62,9 +63,10 @@ const STEPS = [
 ];
 
 const PIPELINE = [
-  { name: "Camera", detail: "getUserMedia" },
-  { name: "OpenCV.js", detail: "resize · letterbox · blob" },
-  { name: "YOLO11", detail: "ONNX Runtime · WebGPU" },
+  { name: "Camera", detail: "live video or a recording" },
+  { name: "Prepare", detail: "each frame resized and cleaned" },
+  { name: "Detect", detail: "AI finds every vehicle" },
+  { name: "Number plate", detail: "plate read for the parking ticket" },
   { name: "Tracker", detail: "IDs across frames" },
   { name: "Counts", detail: "line · zone · type" },
 ];
@@ -76,7 +78,6 @@ const USE_CASES = [
   { title: "Events & venues", text: "Count arrivals at gates and see peak times as they happen." },
 ];
 
-const STACK = ["OpenCV.js", "YOLO11", "ONNX Runtime Web", "WebGPU", "Next.js", "Vercel"];
 
 // The scroll-driven video hero is used when a frame sequence has been generated
 // with tools/make_scroll_sequence.py. Checked on render (in production that is at
@@ -117,8 +118,8 @@ export default function Home() {
               <span className={s.gradientText}>Live on any screen.</span>
             </h1>
             <p className={s.lead}>
-              Parking Counter turns any camera into a traffic analytics dashboard. YOLO11 and OpenCV detect,
-              track and count cars, trucks, buses and bikes, privately on your own device.
+              Parking Counter turns any camera into a traffic analytics dashboard. It detects,
+              tracks and counts cars, trucks, buses and bikes, privately on your own device.
             </p>
             <div className={s.ctaRow}>
               <Link href="/app" className="btn btn-primary btn-lg">Launch live counter</Link>
@@ -200,9 +201,6 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <ul className={s.stack} aria-label="Technology">
-                {STACK.map((t) => <li key={t}>{t}</li>)}
-              </ul>
             </div>
           </div>
         </section>
@@ -234,7 +232,7 @@ export default function Home() {
                 <h2>Start counting in under a minute</h2>
                 <p>Open the app, allow your camera, draw a line. That&apos;s it.</p>
               </div>
-              <Link href="/app" className="btn btn-primary btn-lg">Launch live counter</Link>
+              <Link href="/dashboard" className="btn btn-primary">Open dashboard</Link>
             </div>
           </div>
         </section>
@@ -242,9 +240,28 @@ export default function Home() {
 
       <footer className={s.footer}>
         <div className={`${s.container} ${s.footerInner}`}>
-          <Logo />
-          <p>Object detection with YOLO11 and OpenCV.js. Video is processed on your device and never uploaded.</p>
-          <span>© {2026} Parking Counter</span>
+          <div className={s.footerBrand}>
+            <p className={s.footerHeadline}>Count every car.<br />Know every space.</p>
+            <p className={s.footerNote}>Vehicles counted live by AI, right in your browser. Video is processed on your device and never uploaded.</p>
+          </div>
+          <nav className={s.footerLinks} aria-label="Footer">
+            <ul>
+              <li><Link href="/app">Live counter</Link></li>
+              <li><Link href="/dashboard">Dashboard</Link></li>
+              <li><a href="#features">Features</a></li>
+            </ul>
+            <ul>
+              <li><a href="#how">How it works</a></li>
+              <li><a href="#use-cases">Use cases</a></li>
+              <li><a href="#tech">Technology</a></li>
+            </ul>
+            <div className={s.footerCta}>
+              <span>© {2026} Parking Counter</span>
+            </div>
+          </nav>
+        </div>
+        <div className={s.container}>
+          <FooterWordmark text="PARKING" />
         </div>
       </footer>
     </div>

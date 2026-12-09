@@ -824,3 +824,67 @@
   display: flex;
   gap: 10px;
 }
+
+/* ---------- Number-plate on/off switch ---------- */
+.plateSwitch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 2px 0 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.plateSwitch:hover { border-color: rgba(255, 255, 255, 0.25); }
+.plateSwitch:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.plateSwitchOn {
+  border-color: rgba(25, 158, 112, 0.55);
+  background: rgba(25, 158, 112, 0.12);
+}
+.switchTrack {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.15s;
+}
+.switchThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.plateSwitchOn .switchTrack { background: #199e70; }
+.plateSwitchOn .switchThumb { transform: translateX(16px); }
+.switchText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+  min-width: 0;
+}
+.switchText em {
+  margin-left: 6px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.plateSwitchOn .switchText em { color: #2fd39a; }
+.switchText small { color: var(--muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .switchTrack, .switchThumb, .plateSwitch { transition: none; }
+}

@@ -7,7 +7,7 @@ import { preload } from "react-dom";
 import type { SessionConfig } from "@/lib/vision/tracker";
 import type { ModelSize } from "@/lib/vision/detector";
 import type { Ticket } from "@/lib/tickets";
-import { ParkingTickets, useTickets } from "./ParkingTickets";
+import { ParkingTickets, PlateSwitch, useTickets } from "./ParkingTickets";
 import { Receipt } from "./Receipt";
 import type { Anchor, CameraView, ClassGroup, NormPoint } from "@/lib/vision/types";
 import { EventLog, KpiRow, Timeline, VehicleMix } from "./Dashboard";
@@ -437,6 +437,13 @@ export function CounterApp() {
                 </select>
               </label>
             </div>
+            <PlateSwitch
+              platesOn={platesOn}
+              onToggle={setPlatesOn}
+              plateStatus={engine.plateStatus}
+              plateProgress={engine.plateProgress}
+              hasLine={!!line}
+            />
             <div className={s.row}>
               <button className={`btn ${mode === "line" ? s.activeBtn : ""}`} style={{ flex: 1 }} onClick={() => chooseMode("line")}>
                 {line ? "Redraw line" : "Draw line"}

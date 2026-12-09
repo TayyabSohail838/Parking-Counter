@@ -25,6 +25,36 @@ export function useTickets() {
   return useMemo(() => parseTickets(raw), [raw]);
 }
 
+/** On/off switch for number-plate reading. Used in the Counting card and the tickets panel (same state). */
+export function PlateSwitch({ platesOn, onToggle, plateStatus, plateProgress, hasLine }: {
+  platesOn: boolean;
+  onToggle: (on: boolean) => void;
+  plateStatus: PlateStatus;
+  plateProgress: number;
+  hasLine: boolean;
+}) {
+  const status = !platesOn ? "Off - turn on to read plates and open tickets"
+    : plateStatus === "loading" ? `Loading plate models… ${Math.round(plateProgress * 100)}%`
+    : plateStatus === "error" ? "Could not load the plate models"
+    : hasLine ? "On - reading plates · IN opens a ticket, OUT prints the receipt"
+    : "On - reading plates · draw a line across the gate to open tickets";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={platesOn}
+      className={`${s.plateSwitch} ${platesOn ? s.plateSwitchOn : ""}`}
+      onClick={() => onToggle(!platesOn)}
+    >
+      <span className={s.switchTrack} aria-hidden="true"><span className={s.switchThumb} /></span>
+      <span className={s.switchText}>
+        <b>Read number plates <em>{platesOn ? "ON" : "OFF"}</em></b>
+        <small aria-live="polite">{status}</small>
+      </span>
+    </button>
+  );
+}
+
 export function ParkingTickets({ platesOn, onToggle, plateStatus, plateProgress, hasLine, entryTicket, onReceipt, videoRef, hasSource }: {
   platesOn: boolean;
   onToggle: (on: boolean) => void;
@@ -59,19 +89,7 @@ export function ParkingTickets({ platesOn, onToggle, plateStatus, plateProgress,
         <span className={s.cardMeta}>{inside.length} inside · {money(revenue, pricing)} today</span>
       </div>
 
-      <label className={s.switchRow}>
-        <input type="checkbox" checked={platesOn} onChange={(e) => onToggle(e.target.checked)} />
-        <span>
-          <b>Read number plates</b>
-          <small>
-            {!platesOn ? "Off - turn on to open tickets automatically"
-              : plateStatus === "loading" ? `Loading plate models… ${Math.round(plateProgress * 100)}%`
-              : plateStatus === "error" ? "Could not load the plate models"
-              : hasLine ? "On - IN opens a ticket, OUT prints the receipt"
-              : "On - now draw a line across the gate (IN = entry, OUT = exit)"}
-          </small>
-        </span>
-      </label>
+      <PlateSwitch platesOn={platesOn} onToggle={onToggle} plateStatus={plateStatus} plateProgress={plateProgress} hasLine={hasLine} />
 
       <GeminiPlateScan videoRef={videoRef} hasSource={hasSource} tickets={tickets} onReceipt={onReceipt} />
 

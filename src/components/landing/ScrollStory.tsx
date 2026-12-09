@@ -23,7 +23,7 @@ const COLORS: Record<string, string> = {
 /* Text chapters and the part of the scroll (0-1) where each is visible. */
 const CHAPTERS = [
   { from: 0, to: 0.2, hero: true },
-  { from: 0.26, to: 0.46, kicker: "01 · Detect", title: "Spots every vehicle the moment it enters the frame.", text: "YOLO11 runs on OpenCV, frame by frame, and tells cars, trucks, buses and bikes apart." },
+  { from: 0.26, to: 0.46, kicker: "01 · Detect", title: "Spots every vehicle the moment it enters the frame.", text: "AI checks every frame and tells cars, trucks, buses and bikes apart." },
   { from: 0.52, to: 0.72, kicker: "02 · Track & count", title: "Follows each one and counts it exactly once.", text: "Draw a line or a zone. Every crossing is logged with its direction and vehicle type." },
   { from: 0.78, to: 1.01, kicker: "03 · Decide", title: "Your whole site, on one live dashboard.", text: "Occupancy, peak hours and traffic trends, updating as it happens.", cta: true },
 ];

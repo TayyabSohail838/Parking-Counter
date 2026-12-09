@@ -7,7 +7,7 @@
  *   TypeScript        decodes the 8400 candidate boxes and removes duplicates (NMS)
  */
 import type * as Ort from "onnxruntime-web";
-import { loadOpenCV, loadOrt, type CV } from "./runtime";
+import { loadOpenCV, loadOrt, withOrtQueue, type CV } from "./runtime";
 import type { Backend, Box, Detection } from "./types";
 
 const SIZE = 640;
@@ -128,23 +128,26 @@ export class Detector {
     const [cv, ort, model] = await Promise.all([cvP, ortP, modelP]);
 
     onProgress({ stage: "warmup" });
-    let session: Ort.InferenceSession | null = null;
-    let backend: Backend = "wasm";
-    if ("gpu" in navigator) {
-      try {
-        session = await ort.InferenceSession.create(model, { executionProviders: ["webgpu"] });
-        backend = "webgpu";
-      } catch {
-        session = null; // no usable GPU adapter - fall back to the CPU
+    // Queued with the plate models' setup: parallel session creates hang the tab.
+    return withOrtQueue(async () => {
+      let session: Ort.InferenceSession | null = null;
+      let backend: Backend = "wasm";
+      if ("gpu" in navigator) {
+        try {
+          session = await ort.InferenceSession.create(model, { executionProviders: ["webgpu"] });
+          backend = "webgpu";
+        } catch {
+          session = null; // no usable GPU adapter - fall back to the CPU
+        }
       }
-    }
-    session ??= await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
+      session ??= await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
 
-    const detector = new Detector(cv, ort, session, backend);
-    // One dummy run so the first real frame isn't slow (shader / JIT warm-up).
-    const warm = new ort.Tensor("float32", new Float32Array(3 * SIZE * SIZE), [1, 3, SIZE, SIZE]);
-    await session.run({ [session.inputNames[0]]: warm });
-    return detector;
+      const detector = new Detector(cv, ort, session, backend);
+      // One dummy run so the first real frame isn't slow (shader / JIT warm-up).
+      const warm = new ort.Tensor("float32", new Float32Array(3 * SIZE * SIZE), [1, 3, SIZE, SIZE]);
+      await session.run({ [session.inputNames[0]]: warm });
+      return detector;
+    });
   }
 
   /** The previous detection (finished or not) - detections are run one at a time. */
